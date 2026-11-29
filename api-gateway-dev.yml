@@ -53,6 +53,14 @@ spring:
               args:
                 name: transectionCB
 
+        # Auth Service
+        - id: auth-service
+          uri: lb://AUTH-SERVICE
+          predicates:
+            - Path=/auth/**, /oauth/**
+          filters:
+            - StripPrefix=1
+
 
 eureka:
   client:
