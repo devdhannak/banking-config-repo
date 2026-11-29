@@ -10,7 +10,8 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: http://localhost:8081/auth-service
+          issuer-uri: http://localhost:9000/auth-service
+          jwk-set-uri: http://localhost:9000/oauth2/jwks
     data:
       redis:
         host: localhost:6371
