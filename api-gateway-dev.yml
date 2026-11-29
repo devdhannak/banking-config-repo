@@ -1,51 +1,67 @@
+
+server:
+  port: 8080
+
 spring:
-  application:
-    name: ApiGataway
 
-  profile:
-    active:
-      - dev
-
+  # OAuth2 Resource Server
   security:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: http://localhost:9000/auth-service
+          issuer-uri: http://localhost:9000
           jwk-set-uri: http://localhost:9000/oauth2/jwks
-    data:
-      redis:
-        host: localhost:6371
 
-      cloud:
-        gateway:
-          default-filters:
-            - name: RequestRateLimiter
+  # Redis Configuration
+  data:
+    redis:
+      host: localhost
+      port: 6371
+      timeout: 2000ms
+
+  # Spring Cloud Gateway
+  cloud:
+    gateway:
+
+      # Global Filters
+      default-filters:
+        - name: RequestRateLimiter
+          args:
+            redis-rate-limiter.replenishRate: 5
+            redis-rate-limiter.burstCapacity: 10
+            redis-rate-limiter.requestedTokens: 1
+
+      # Microservice Routes
+      routes:
+
+        # Account Service
+        - id: account-service
+          uri: lb://ACCOUNTS-SERVICE
+          predicates:
+            - Path=/api/accounts/**
+          filters:
+            - StripPrefix=1
+
+        # Transaction Service
+        - id: transection-service
+          uri: lb://TRANSECTION-SERVICE
+          predicates:
+            - Path=/api/transections/**
+          filters:
+            - StripPrefix=1
+            - name: CircuitBreaker
               args:
-                redis-rate-limiter.replenishRate: 5
-                redis-rate-limiter.burstCapacity: 10
+                name: transectionCB
 
-          routes:
-            - id: account-service
-              uri: lb://ACCOUNTS-SERVICE
-              predicates:
-                - path=/api/accounts/**
-              filters:
-                - StripPrefix=1
-
-            - id: transection-service
-              uri: lb://TRANSECTION-SERVICE
-              predicates:
-                  - StripPrefix=1
-                  - name: CircuitBreaker
-                    args:
-                      name: transectionCB
-
+# Eureka Discovery Client
 eureka:
   client:
     service-url:
-      defaultzone: http://localhost:8761/eureka
+      defaultZone: http://localhost:8761/eureka/
+    register-with-eureka: true
+    fetch-registry: true
 
-
+# Actuator and Monitoring
 management:
   endpoints:
     web:
@@ -55,8 +71,17 @@ management:
           - info
           - prometheus
 
+  endpoint:
+    health:
+      show-details: when_authorized
 
-
-
-server:
-  port: 8080
+# Resilience4j Circuit Breaker
+resilience4j:
+  circuitbreaker:
+    instances:
+      transectionCB:
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+        permittedNumberOfCallsInHalfOpenState: 3
