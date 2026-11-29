@@ -54,6 +54,14 @@ spring:
                 name: transectionCB
 
 
+eureka:
+  client:
+    enabled: true
+    register-with-eureka: true
+    fetch-registry: true
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+
 # Actuator and Monitoring
 management:
   endpoints:
